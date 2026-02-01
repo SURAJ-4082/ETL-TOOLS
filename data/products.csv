@@ -1,0 +1,15 @@
+product_id,name,category,price
+101,Laptop,Electronics,60000
+102,Phone,Electronics,30000
+
+
+103,Table,Furniture,15000
+104,Chair,Furniture,8000
+105,Headphones,Electronics,5000
+
+
+106,Couch,Furniture,25000
+107,Monitor,Electronics,12000
+108,Desk,Furniture,20000
+
+    

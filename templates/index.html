@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>E-Commerce ETL Pipeline</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: auto;
+        }
+
+        header {
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            margin-bottom: 30px;
+            text-align: center;
+        }
+
+        header h1 {
+            color: #667eea;
+            margin-bottom: 10px;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 10px;
+            background: white;
+            padding: 10px;
+            border-radius: 15px;
+            margin-bottom: 30px;
+        }
+
+        .tab {
+            flex: 1;
+            padding: 15px;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            font-weight: 600;
+            background: #f5f5f5;
+        }
+
+        .tab.active {
+            background: #667eea;
+            color: white;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .card {
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            margin-bottom: 30px;
+        }
+
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 20px;
+        }
+
+        .metric {
+            background: #667eea;
+            color: white;
+            padding: 20px;
+            border-radius: 12px;
+            text-align: center;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+
+        th, td {
+            padding: 12px;
+            border-bottom: 1px solid #ddd;
+        }
+
+        th {
+            background: #667eea;
+            color: white;
+        }
+
+        button {
+            padding: 12px 25px;
+            background: #48bb78;
+            border: none;
+            border-radius: 8px;
+            color: white;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        #etlResult {
+            margin-top: 15px;
+            font-weight: 600;
+        }
+    </style>
+</head>
+
+<body>
+<div class="container">
+
+<header>
+    <h1>🚀 E-Commerce ETL Pipeline</h1>
+    <p>End-to-End Data Engineering Project</p>
+</header>
+
+<div class="tabs">
+    <button class="tab active" onclick="showTab('dashboard', this)">Dashboard</button>
+    <button class="tab" onclick="showTab('pipeline', this)">ETL Pipeline</button>
+    <button class="tab" onclick="showTab('warehouse', this)">Data Warehouse</button>
+    <button class="tab" onclick="showTab('analytics', this)">Analytics</button>
+</div>
+
+<!-- DASHBOARD -->
+<div id="dashboard" class="tab-content active">
+    <div class="card">
+        <h2>Dashboard Metrics</h2>
+        <div class="metrics-grid">
+            <div class="metric">
+                <h4>Total Orders</h4>
+                <div id="totalOrders">0</div>
+            </div>
+            <div class="metric">
+                <h4>Total Revenue</h4>
+                <div id="totalRevenue">0</div>
+            </div>
+            <div class="metric">
+                <h4>Avg Order Value</h4>
+                <div id="avgOrderValue">0</div>
+            </div>
+            <div class="metric">
+                <h4>Warehouse Records</h4>
+                <div id="warehouseRecords">0</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ETL PIPELINE -->
+<div id="pipeline" class="tab-content">
+    <div class="card">
+        <h2>Upload CSV Files & Run ETL</h2>
+
+        <form id="uploadForm" enctype="multipart/form-data">
+            <input type="file" name="customers" required><br><br>
+            <input type="file" name="products" required><br><br>
+            <input type="file" name="orders" required><br><br>
+            <button type="submit">Upload & Run ETL</button>
+        </form>
+
+        <div id="etlResult"></div>
+    </div>
+</div>
+
+<!-- WAREHOUSE -->
+<div id="warehouse" class="tab-content">
+    <div class="card">
+        <h2>Data Warehouse</h2>
+        <table>
+            <thead>
+            <tr>
+                <th>Order ID</th>
+                <th>Customer</th>
+                <th>Product</th>
+                <th>Qty</th>
+                <th>Total</th>
+                <th>Date</th>
+            </tr>
+            </thead>
+            <tbody id="warehouseBody">
+            <tr><td colspan="6">No data</td></tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- ANALYTICS -->
+<div id="analytics" class="tab-content">
+    <div class="card">
+        <h2>Top Selling Products</h2>
+        <div id="topProducts"></div>
+    </div>
+</div>
+
+</div>
+
+<script>
+function showTab(tabId, el) {
+    document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
+    document.getElementById(tabId).classList.add('active');
+    el.classList.add('active');
+}
+
+/* UPLOAD + ETL */
+document.addEventListener("DOMContentLoaded", () => {
+    const form = document.getElementById("uploadForm");
+
+    form.addEventListener("submit", async (e) => {
+        e.preventDefault();
+
+        const resultDiv = document.getElementById("etlResult");
+        const formData = new FormData(form);
+
+        resultDiv.innerText = "Running ETL pipeline...";
+
+        const res = await fetch("/upload", { method: "POST", body: formData });
+        const data = await res.json();
+
+        if (!res.ok) {
+            resultDiv.innerText = data.error;
+            return;
+        }
+
+        resultDiv.innerText = data.status;
+
+        loadMetrics();
+        loadWarehouse();
+        loadAnalytics();
+    });
+
+    loadMetrics();
+});
+
+/* DASHBOARD */
+async function loadMetrics() {
+    const res = await fetch("/api/metrics");
+    const d = await res.json();
+
+    document.getElementById("totalOrders").innerText = d.total_orders;
+    document.getElementById("totalRevenue").innerText = d.total_revenue;
+    document.getElementById("avgOrderValue").innerText = d.avg_order_value;
+
+    const wh = await fetch("/api/warehouse-data");
+    const whd = await wh.json();
+    document.getElementById("warehouseRecords").innerText = whd.data.length;
+}
+
+/* WAREHOUSE */
+async function loadWarehouse() {
+    const res = await fetch("/api/warehouse-data");
+    const data = await res.json();
+    const body = document.getElementById("warehouseBody");
+
+    body.innerHTML = "";
+    data.data.forEach(r => {
+        body.innerHTML += `
+            <tr>
+                <td>${r.order_id}</td>
+                <td>${r.customer_id}</td>
+                <td>${r.product}</td>
+                <td>${r.quantity}</td>
+                <td>${r.total_amount}</td>
+                <td>${r.order_date}</td>
+            </tr>`;
+    });
+}
+
+/* ANALYTICS */
+async function loadAnalytics() {
+    const res = await fetch("/api/metrics");
+    const data = await res.json();
+    const box = document.getElementById("topProducts");
+
+    box.innerHTML = "";
+    data.top_products.forEach(p => {
+        box.innerHTML += `<div>${p.name} – ${p.count} sold</div>`;
+    });
+}
+</script>
+
+</body>
+</html>
